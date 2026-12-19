@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="assets/panel.png" width="112" alt="QuotaWindow 菜单栏面板">
-
 # ChatGPT 额度
 
 **一个原生 macOS 菜单栏应用。<br>把 ChatGPT 订阅在 Codex 里的 5 小时额度和周额度，放在你眼前。**
