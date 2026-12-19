@@ -19,8 +19,8 @@
   - 可关闭全部提醒；首次启用走系统通知授权；应用内提供「测试通知」。
 - Tibo 全局重置提醒（独立开关）：每 120 秒读 `https://codex-reset.com/api/forecast` 的 `last_reset_at`；首次同步只记录、不通知；之后出现更新的已确认重置才发系统通知；HTTP 429 按 `Retry-After` 退避。
 - 刷新：通常每 60 秒；接近重置时最快 15 秒，并会按提醒档位定时唤醒；系统唤醒后立即刷新。
-- 构建：`./build.sh` → `build/ChatGPT 额度.app`，`xcrun swiftc -O`，本地 ad-hoc 签名（`codesign --force --sign -`）。
-- 自检命令：`"build/ChatGPT 额度.app/Contents/MacOS/QuotaWindow" --check`；另有 `--check-tibo`、`--show-panel`、`--show-reminders`。
+- 构建：`./build.sh` → `build/ChatGPTQuota.app`，`xcrun swiftc -O`，本地 ad-hoc 签名（`codesign --force --sign -`）。
+- 自检命令：`"build/ChatGPTQuota.app/Contents/MacOS/QuotaWindow" --check`；另有 `--check-tibo`、`--show-panel`、`--show-reminders`。
 - 截图：`assets/panel.png`（436×537）、`assets/panel-tibo.png`（872×1222）为真实应用面板截图，非设计稿。
 
 ## 已确认（外部来源）

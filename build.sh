@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-app="${1:-$PWD/build/ChatGPT 额度.app}"
+app="${1:-$PWD/build/ChatGPTQuota.app}"
 mkdir -p "$app/Contents/MacOS"
 install -m 644 Info.plist "$app/Contents/Info.plist"
 arch="$(uname -m)"

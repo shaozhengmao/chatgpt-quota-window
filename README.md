@@ -71,12 +71,12 @@ cd chatgpt-quota-window
 ./build.sh
 ```
 
-产物是 `build/ChatGPT 额度.app`，针对当前 Mac 架构编译并使用本地 ad-hoc 签名。
+产物是 `build/ChatGPTQuota.app`，针对当前 Mac 架构编译并使用本地 ad-hoc 签名。
 
 检查是否能读到两个额度窗口：
 
 ```bash
-"build/ChatGPT 额度.app/Contents/MacOS/QuotaWindow" --check
+"build/ChatGPTQuota.app/Contents/MacOS/QuotaWindow" --check
 ```
 
 其他调试参数：`--check-tibo`（检查公开重置记录）、`--show-panel`（启动后展开面板）、`--show-reminders`（展开提醒设置）。
