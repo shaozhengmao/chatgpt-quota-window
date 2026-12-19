@@ -33,6 +33,7 @@
 
 | 能力 | 说明 |
 | --- | --- |
+| **菜单栏倒计时** | `5h 54% 2h56m` 依次表示 5 小时额度窗口、剩余额度和距离预计重置的时间。倒计时按分钟自动更新。 |
 | **两块额度并排** | 5 小时窗口与周窗口各自显示剩余百分比、重置时间和倒计时。没有 5 小时额度的套餐只显示实际提供的窗口。 |
 | **提前提醒** | 可选提前 5、10、15 分钟，可多选。每个档位在同一窗口内最多提醒一次；错过多个档位且额度仍未重置时只补一条。 |
 | **恢复时提醒** | 额度真正重置后发一条系统通知。判断依据是 Codex 返回的预计重置时间与实际用量变化，睡眠、断网或关闭应用时可能延后。 |
@@ -79,7 +80,7 @@ Codex 可执行文件按顺序查找：ChatGPT.app / Codex.app 内置路径、`/
 
 **[前往 Releases 下载 →](https://github.com/shaozhengmao/chatgpt-quota-window/releases/latest)**
 
-当前版本提供 `ChatGPTQuota-v1.0.0-macOS-arm64.zip`，**仅支持 Apple Silicon（arm64）**，macOS 14.0 或更高版本。Intel Mac 请走下面的本地构建。
+当前版本提供 `ChatGPTQuota-v1.0.1-macOS-arm64.zip`，**仅支持 Apple Silicon（arm64）**，macOS 14.0 或更高版本。Intel Mac 请走下面的本地构建。
 
 安装包为本地 ad-hoc 签名，未经过 Apple 公证，首次打开可能被 macOS 拦截；[Release 页面](https://github.com/shaozhengmao/chatgpt-quota-window/releases/latest) 附 SHA-256 校验值。使用前提：已登录 ChatGPT 桌面版或 Codex CLI。
 

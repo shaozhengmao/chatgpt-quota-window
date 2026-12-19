@@ -12,6 +12,10 @@ private let tiboEnabledKey = "tiboNotifications"
 private let tiboSeenKey = "tiboLastConfirmed"
 private let panelWidth: CGFloat = 390
 
+private func minutesUntilReset(_ reset: Date, now: Date) -> Int {
+    max(0, Int(ceil(reset.timeIntervalSince(now) / 60)))
+}
+
 private final class MenuPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override func cancelOperation(_ sender: Any?) { orderOut(sender) }
@@ -48,6 +52,7 @@ final class Meter: NSObject, ObservableObject, NSApplicationDelegate, UNUserNoti
     private var contentHeight: CGFloat = 430
     private var outsideClickMonitor: Any?
     private var nextRefresh: Timer?
+    private var statusCountdownTimer: Timer?
     private var tiboTimer: Timer?
     private var tiboTask: Task<Void, Never>?
     private var nextTiboCheck: Date = .distantPast
@@ -86,6 +91,7 @@ final class Meter: NSObject, ObservableObject, NSApplicationDelegate, UNUserNoti
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
+            self?.updateStatusItem()
             self?.refresh()
             self?.refreshTibo()
         }
@@ -172,10 +178,27 @@ final class Meter: NSObject, ObservableObject, NSApplicationDelegate, UNUserNoti
     }
 
     private func updateStatusItem() {
+        statusCountdownTimer?.invalidate()
+        statusCountdownTimer = nil
         let window = usage?.short ?? usage?.weekly
         let period = usage?.short != nil ? "5h" : "周"
         let suffix = error == nil ? "" : " !"
-        statusItem.button?.title = window.map { "\(period) \(Int($0.remaining))%\(suffix)" } ?? (error == nil ? "…" : "!")
+        var countdown = ""
+        if let reset = usage?.short?.reset {
+            let now = Date()
+            let minutes = minutesUntilReset(reset, now: now)
+            if minutes > 0 {
+                countdown = minutes >= 60 ? " \(minutes / 60)h\(minutes % 60)m" : " \(minutes)m"
+
+                let nextChange = reset.addingTimeInterval(-Double(minutes - 1) * 60)
+                let timer = Timer(fire: nextChange, interval: 0, repeats: false) { [weak self] _ in
+                    self?.updateStatusItem()
+                }
+                statusCountdownTimer = timer
+                RunLoop.main.add(timer, forMode: .common)
+            }
+        }
+        statusItem.button?.title = window.map { "\(period) \(Int($0.remaining))%\(countdown)\(suffix)" } ?? (error == nil ? "…" : "!")
         statusItem.button?.toolTip = error ?? "查看 ChatGPT 剩余额度"
     }
 
@@ -685,9 +708,8 @@ struct Dashboard: View {
     }
 
     private func countdown(_ reset: Date, now: Date, unused: Bool) -> String {
-        let seconds = Int(ceil(reset.timeIntervalSince(now)))
-        guard seconds > 0 else { return unused ? "额度已满" : "正等待重置确认" }
-        let minutes = (seconds + 59) / 60
+        let minutes = minutesUntilReset(reset, now: now)
+        guard minutes > 0 else { return unused ? "额度已满" : "正等待重置确认" }
         if minutes >= 1440 {
             let days = minutes / 1440
             let hours = (minutes % 1440) / 60
