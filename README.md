@@ -9,7 +9,7 @@
 ![第三方依赖](https://img.shields.io/badge/3rd%20party%20deps-none-174FB3?style=flat-square)
 [![License](https://img.shields.io/badge/License-MIT-174FB3?style=flat-square)](LICENSE)
 
-**[本地构建](#本地构建)　·　[它做什么](#它做什么)　·　[它怎么读额度](#它怎么读额度)　·　[多久查一次](#多久查一次)　·　[隐私与边界](#隐私与边界)**
+**[下载最新版](#下载最新版)　·　[本地构建](#本地构建)　·　[它做什么](#它做什么)　·　[它怎么读额度](#它怎么读额度)　·　[多久查一次](#多久查一次)　·　[隐私与边界](#隐私与边界)**
 
 </div>
 
@@ -25,9 +25,7 @@
 
 ## 为什么做这个
 
-Codex 的额度不在界面上，重置时间要靠猜。这个应用只做一件事：**把两个额度窗口的剩余量和倒计时，常驻在菜单栏。**
-
-不打开浏览器，不记重置时间，不创建对话，不发送提示词。
+**把额度和倒计时放到菜单栏，随时扫一眼。** 不打开浏览器，不记重置时间，不创建对话，不发送提示词。
 
 ---
 
@@ -68,10 +66,22 @@ Codex 可执行文件按顺序查找：ChatGPT.app / Codex.app 内置路径、`/
 | **个人额度** | 通常 **60 秒** | 读取失败时保持 60 秒重试。 |
 | | 接近重置 | 贴着重置点查：间隔 = 剩余秒数 + 2 秒，且不超过 60 秒。 |
 | | 重置后 5 分钟内 | 缩到 **15 秒**，等 Codex 实际恢复。 |
-| | 设了提前提醒 | 在 5 / 10 / 15 分钟触发点前 0.5 秒各查一次，确保提醒不漏。 |
+| | 设了提前提醒 | 接近设定时间会加快检查。 |
 | **Tibo 全局重置** | **120 秒**（2 分钟） | 独立开关，默认关闭；服务端返回限流时按 `Retry-After` 退避。 |
 
 系统唤醒时两条查询都会立即触发一次；面板右上角的刷新按钮只手动刷新个人额度。
+
+提醒不是实时的：睡眠、断网或应用退出期间可能延迟，恢复后再补。
+
+---
+
+## 下载最新版
+
+**[前往 Releases 下载 →](https://github.com/shaozhengmao/chatgpt-quota-window/releases/latest)**
+
+当前版本提供 `ChatGPTQuota-v1.0.0-macOS-arm64.zip`，**仅支持 Apple Silicon（arm64）**，macOS 14.0 或更高版本。Intel Mac 请走下面的本地构建。
+
+安装包为本地 ad-hoc 签名，未经过 Apple 公证，首次打开可能被 macOS 拦截；[Release 页面](https://github.com/shaozhengmao/chatgpt-quota-window/releases/latest) 附 SHA-256 校验值。使用前提：已登录 ChatGPT 桌面版或 Codex CLI。
 
 ---
 
