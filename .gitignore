@@ -1,0 +1,17 @@
+# Build output
+build/
+*.app/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Swift / Xcode
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+*.swiftpm/
+
+# Local scratch
+*.log
