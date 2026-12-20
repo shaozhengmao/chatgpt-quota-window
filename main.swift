@@ -10,6 +10,7 @@ private let reminderOptions = [5, 10, 15]
 private let deliveredKey = "advanceDelivered"
 private let tiboEnabledKey = "tiboNotifications"
 private let tiboSeenKey = "tiboLastConfirmed"
+private let tiboAnnouncementsKey = "tiboDeliveredAnnouncements"
 private let panelWidth: CGFloat = 390
 
 private func minutesUntilReset(_ reset: Date, now: Date) -> Int {
@@ -37,6 +38,7 @@ final class Meter: NSObject, ObservableObject, NSApplicationDelegate, UNUserNoti
     @Published private(set) var notifications = UserDefaults.standard.bool(forKey: notificationsKey)
     @Published private(set) var tiboEnabled = UserDefaults.standard.bool(forKey: tiboEnabledKey)
     @Published private(set) var tiboLastReset = UserDefaults.standard.object(forKey: tiboSeenKey) as? Date
+    @Published private(set) var tiboUpcoming: TiboFeed.UpcomingReset?
     @Published private(set) var tiboUnavailable = false
     @Published private(set) var presets: Set<Int> = {
         let settings = UserDefaults.standard
@@ -55,6 +57,7 @@ final class Meter: NSObject, ObservableObject, NSApplicationDelegate, UNUserNoti
     private var statusCountdownTimer: Timer?
     private var tiboTimer: Timer?
     private var tiboTask: Task<Void, Never>?
+    private var pendingTiboAnnouncements = Set<String>()
     private var nextTiboCheck: Date = .distantPast
     private var wakeObserver: NSObjectProtocol?
     private var observation = UserDefaults.standard.data(forKey: observationKey)
@@ -235,6 +238,7 @@ final class Meter: NSObject, ObservableObject, NSApplicationDelegate, UNUserNoti
             tiboTask?.cancel()
             tiboTask = nil
             tiboLastReset = nil
+            tiboUpcoming = nil
             tiboUnavailable = false
             UserDefaults.standard.set(false, forKey: tiboEnabledKey)
             UserDefaults.standard.removeObject(forKey: tiboSeenKey)
@@ -264,8 +268,12 @@ final class Meter: NSObject, ObservableObject, NSApplicationDelegate, UNUserNoti
                 let reported = try await TiboFeed.read()
                 guard !Task.isCancelled, tiboEnabled else { return }
                 tiboUnavailable = false
+                tiboUpcoming = reported.upcoming
+                if let upcoming = reported.upcoming {
+                    notifyTiboAnnouncement(upcoming)
+                }
                 let previous = tiboLastReset
-                guard let latest = TiboFeed.nextReset(reported, after: previous) else { return }
+                guard let latest = TiboFeed.nextReset(reported.lastReset, after: previous) else { return }
                 if previous == nil {
                     rememberTiboReset(latest)
                 } else {
@@ -273,18 +281,38 @@ final class Meter: NSObject, ObservableObject, NSApplicationDelegate, UNUserNoti
                         title: "Tibo 全局重置已确认",
                         detail: "Codex 全局额度已重置，可打开 Codex 查看。\n\(TiboFeed.credit)",
                         source: TiboFeed.source
-                    ) { [weak self] in
-                        guard let self, self.tiboEnabled, self.tiboLastReset == previous else { return }
+                    ) { [weak self] delivered in
+                        guard delivered, let self, self.tiboEnabled, self.tiboLastReset == previous else { return }
                         self.rememberTiboReset(latest)
                     }
                 }
             } catch {
                 guard !Task.isCancelled, tiboEnabled else { return }
                 tiboUnavailable = true
+                if let upcoming = tiboUpcoming, upcoming.expiresAt <= .now {
+                    tiboUpcoming = nil
+                }
                 if case TiboFeed.FeedError.rateLimited(let retryAt) = error {
                     nextTiboCheck = max(nextTiboCheck, retryAt)
                 }
             }
+        }
+    }
+
+    private func notifyTiboAnnouncement(_ upcoming: TiboFeed.UpcomingReset) {
+        let settings = UserDefaults.standard
+        guard !(settings.stringArray(forKey: tiboAnnouncementsKey) ?? []).contains(upcoming.id),
+              pendingTiboAnnouncements.insert(upcoming.id).inserted else { return }
+        postNotification(
+            title: "Tibo 预计全局重置",
+            detail: "预计 \(upcoming.displayDate) 重置。\n\(TiboFeed.credit)",
+            source: TiboFeed.source
+        ) { [weak self] delivered in
+            self?.pendingTiboAnnouncements.remove(upcoming.id)
+            guard delivered else { return }
+            var ids = settings.stringArray(forKey: tiboAnnouncementsKey) ?? []
+            ids.append(upcoming.id)
+            settings.set(Array(ids.suffix(32)), forKey: tiboAnnouncementsKey)
         }
     }
 
@@ -345,7 +373,8 @@ final class Meter: NSObject, ObservableObject, NSApplicationDelegate, UNUserNoti
         }
     }
 
-    private func postNotification(title: String, detail: String, source: URL? = nil, accepted: (() -> Void)? = nil) {
+    private func postNotification(title: String, detail: String, source: URL? = nil,
+                                  completion: ((Bool) -> Void)? = nil) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = detail
@@ -356,9 +385,8 @@ final class Meter: NSObject, ObservableObject, NSApplicationDelegate, UNUserNoti
             DispatchQueue.main.async {
                 if error != nil {
                     self.notificationStatus = "发送通知失败，请检查系统通知设置。"
-                } else {
-                    accepted?()
                 }
+                completion?(error == nil)
             }
         }
     }
@@ -552,9 +580,9 @@ struct Dashboard: View {
                 }
                 separator
                 HStack(spacing: 10) {
-                    Text("恢复时提醒").accessibilityHidden(true)
+                    Text("重置后通知").accessibilityHidden(true)
                     Spacer()
-                    reminderSwitch("个人额度恢复时提醒",
+                    reminderSwitch("个人额度重置后通知",
                                    isOn: Binding(get: { meter.notifications }, set: meter.setNotifications))
                 }
                 .frame(minHeight: 26)
@@ -582,6 +610,10 @@ struct Dashboard: View {
                         Text("最近确认 \(last.formatted(.dateTime.month().day().hour().minute()))")
                             .font(.system(size: 16))
                     }
+                    if let upcoming = meter.tiboUpcoming, upcoming.expiresAt > .now {
+                        Text("下次重置 \(upcoming.displayDate)")
+                            .font(.system(size: 16))
+                    }
                     if meter.tiboUnavailable {
                         Text("暂时无法检查，稍后重试。").font(.system(size: 14))
                     } else if meter.tiboLastReset == nil {
@@ -600,7 +632,7 @@ struct Dashboard: View {
     }
 
     private var advanceLabel: some View {
-        Text("提前提醒").foregroundStyle(muted).fixedSize()
+        Text("提前通知").foregroundStyle(muted).fixedSize()
     }
 
     private var reminderChoices: some View {
@@ -727,7 +759,10 @@ if CommandLine.arguments.contains("--check-tibo") {
     Task {
         do {
             let latest = try await TiboFeed.read()
-            print("Last confirmed global reset: \(latest.ISO8601Format())")
+            print("Last confirmed global reset: \(latest.lastReset.ISO8601Format())")
+            if let upcoming = latest.upcoming {
+                print("Next announced global reset: \(upcoming.displayDate)")
+            }
             exit(0)
         } catch {
             print("Tibo feed check failed: \(error)")
